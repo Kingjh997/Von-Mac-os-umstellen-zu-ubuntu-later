@@ -77,3 +77,8 @@ Eine eingelagerte Dylib wird dadurch **nicht automatisch ausgeführt**. Für ein
 `scripts/convert_to_framework_library.py` entfernt in `framework_dylib`-Builds die rootless/roothide-Paketeinstellung, damit keine nur für Jailbreaks gedachten `/var/jb`-/`.jbroot`-Suchpfade entstehen. Der Mach-O-Validator lehnt solche Pfade im Frameworks-Modus nun ab. Diese Änderung betrifft die extrahierte Arbeitskopie des Quellcodes, nicht die eingereichte ZIP.
 
 **Wichtig:** Der originale Quellcode des auf den Screenshots sichtbaren `Lab`-Menüs liegt in den hier geprüften Projekten nicht vor. Ein Wechsel des iOS-SDK erzeugt dieses Menü nicht automatisch. Der Vergleich bestätigt nur die technische Cross-Compile-Fähigkeit.
+
+
+## SwiftUI IPA auf Ubuntu 26.04 (experimentell)
+
+Der separate [SwiftUI-Test](swiftui-test/README.md) kompiliert echten SwiftUI-Code als ARM64-iOS-App mit der vorhandenen Linux-Toolchain und erstellt eine unsignierte IPA. Der neue Workflow startet automatisch bei Änderungen am Test oder manuell über Actions. Die bisherigen Workflows bleiben unverändert. Der Test muss auf einem echten iPhone nach Signierung bestätigt werden. Informationen zur späteren xtool/Xcode-Projekt-Konvertierung stehen ebenfalls im Test-README.

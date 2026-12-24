@@ -1,0 +1,74 @@
+name: Ubuntu SwiftUI IPA test (26.04)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ubuntu-swiftui-ipa.yml'
+      - 'swiftui-test/**'
+      - 'scripts/build_swiftui_ipa.sh'
+      - 'scripts/verify_swiftui_app.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  swiftui-ipa:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Restore iOS cross-compiler and SDK
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: |
+            ${{ github.workspace }}/theos/toolchain
+            ${{ github.workspace }}/theos/sdks/iPhoneOS16.5.sdk
+          key: theos-ubuntu-26.04-toolchain-v2.3.0-sdk0222fd54-iphoneos16.5-v7
+      - name: Prepare the existing pinned Swift 5.8 cross-toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p theos/toolchain theos/sdks
+          if [[ ! -x theos/toolchain/linux/iphone/bin/swiftc ]]; then
+            tmp="$(mktemp -d)"
+            curl -fL --retry 3 https://github.com/kabiroberai/swift-toolchain-linux/releases/download/v2.3.0/swift-5.8-ubuntu22.04.tar.xz -o "$tmp/toolchain.tar.xz"
+            tar -xf "$tmp/toolchain.tar.xz" -C theos/toolchain
+            rm -rf "$tmp"
+          fi
+          if [[ ! -d theos/sdks/iPhoneOS16.5.sdk ]]; then
+            tmp="$(mktemp -d)"
+            curl -fL --retry 3 https://github.com/theos/sdks/archive/0222fd5413cf4b9af096f37b4621afa2688572f7.zip -o "$tmp/sdk.zip"
+            unzip -q "$tmp/sdk.zip" -d "$tmp"
+            path="$(find "$tmp" -type d -name iPhoneOS16.5.sdk -print -quit)"
+            test -n "$path"
+            mv "$path" theos/sdks/
+            rm -rf "$tmp"
+          fi
+          test -x theos/toolchain/linux/iphone/bin/swiftc
+          test -f theos/sdks/iPhoneOS16.5.sdk/System/Library/Frameworks/SwiftUI.framework/Modules/SwiftUI.swiftmodule/arm64-apple-ios.swiftinterface
+      - name: Compile real SwiftUI and package unsigned IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          compiler="$PWD/theos/toolchain/linux/iphone/bin/swiftc"
+          if "$compiler" --version && "$PWD/theos/toolchain/linux/iphone/bin/swift-frontend" --version; then
+            bash scripts/build_swiftui_ipa.sh
+          else
+            echo "Legacy Swift 5.8 needs its original Ubuntu 22.04 runtime; using a Linux container on the 26.04 runner."
+            docker run --rm -v "$PWD:/src" -w /src ubuntu:22.04 bash -c '
+              set -euo pipefail
+              apt-get update -qq
+              DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends libxml2 libtinfo6 libz3-4 libcurl4 libedit2 libicu70 libsqlite3-0 libgcc-s1 libstdc++6 python3
+              bash scripts/build_swiftui_ipa.sh
+              chmod -R a+rX dist-swiftui
+            '
+          fi
+      - name: Upload SwiftUI IPA
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: HelloSwiftUI-Ubuntu-IPA
+          path: dist-swiftui/HelloSwiftUI-Ubuntu-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30

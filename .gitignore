@@ -11,3 +11,6 @@ theos/
 
 # Temporary extraction of source ZIP archives
 work/
+
+# SwiftUI build outputs
+/dist-swiftui/
