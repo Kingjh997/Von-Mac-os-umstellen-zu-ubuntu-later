@@ -1,0 +1,34 @@
+name: Ubuntu SwiftUI IPA (Swift 6.1 / iOS 18.4)
+on:
+  push:
+    branches: [swift61-ios184-test]
+    paths:
+      - '.github/workflows/ubuntu-swiftui-61.yml'
+      - 'scripts/build_swiftui_61_portable.sh'
+      - 'swiftui-test/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  swiftui-61:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Build native ARM64 device executable and unsigned IPA
+        shell: bash
+        env:
+          SWIFT61_WORK_DIR: ${{ runner.temp }}/swift61-cross
+        run: bash scripts/build_swiftui_61_portable.sh
+      - name: Upload app only
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: HelloSwiftUI-Swift61-iOS184-unsigned
+          path: |
+            dist-swiftui-61-portable/HelloSwiftUI-Swift61-iOS184-unsigned.ipa
+            dist-swiftui-61-portable/validation/validation.txt
+            dist-swiftui-61-portable/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
